@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block titulo %}Productos{% endblock %}
+{% block contenido %}
+<div class="fila" style="justify-content:space-between;align-items:center">
+  <div><h1>Productos</h1>
+  <span class="tenue">{{ total }} resultado{{ '' if total == 1 else 's' }}</span></div>
+  <div class="fila">
+    <a class="boton sec" href="{{ url_for('exportar', **sin_pagina) }}">Exportar a Excel</a>
+    {% if puede('editor') %}<a class="boton" href="{{ url_for('producto_nuevo') }}">Nuevo producto</a>{% endif %}
+  </div>
+</div>
+
+<div class="resumen">
+  <div><b>{{ res['productos'] }}</b>productos</div>
+  <div><b>{{ res['unidades'] }}</b>unidades en stock</div>
+  <a href="{{ url_for('productos', stock='sin') }}"><b>{{ res['sin_stock'] }}</b>sin stock</a>
+  <a href="{{ url_for('prestamos') }}"><b>{{ res['prestadas'] }}</b>unidades prestadas</a>
+  {% if res['por_revisar'] %}<a href="{{ url_for('revision') }}"><b>{{ res['por_revisar'] }}</b>por revisar</a>{% endif %}
+</div>
+
+<form class="panel" method="get">
+  <div class="rejilla">
+    <div style="grid-column:span 2"><label for="q">Buscar</label>
+      <input id="q" type="search" name="q" value="{{ request.args.get('q','') }}" placeholder="Modelo, marca, tipo, número de parte u observación"></div>
+    <div><label for="marca">Marca</label>
+      <select id="marca" name="marca"><option value="">Todas</option>
+      {% for m in marcas %}<option value="{{ m['id'] }}" {{ 'selected' if request.args.get('marca')==m['id']|string }}>{{ m['nombre'] }}</option>{% endfor %}</select></div>
+    <div><label for="categoria">Categoría</label>
+      <select id="categoria" name="categoria"><option value="">Todas</option>
+      {% for c in categorias %}<option value="{{ c['id'] }}" {{ 'selected' if request.args.get('categoria')==c['id']|string }}>{{ c['nombre'] }}</option>{% endfor %}</select></div>
+    <div><label for="ubicacion">Ubicación</label>
+      <select id="ubicacion" name="ubicacion"><option value="">Todas</option>
+      {% for u in ubicaciones %}<option {{ 'selected' if request.args.get('ubicacion')==u }}>{{ u }}</option>{% endfor %}</select></div>
+    <div><label for="condicion">Condición</label>
+      <select id="condicion" name="condicion"><option value="">Todas</option>
+      {% for c in CONDICIONES %}<option {{ 'selected' if request.args.get('condicion')==c }}>{{ c }}</option>{% endfor %}</select></div>
+    <div><label for="stock">Stock</label>
+      <select id="stock" name="stock">
+        <option value="">Todos</option>
+        <option value="con" {{ 'selected' if request.args.get('stock')=='con' }}>Con stock</option>
+        <option value="sin" {{ 'selected' if request.args.get('stock')=='sin' }}>Sin stock</option>
+        <option value="prestado" {{ 'selected' if request.args.get('stock')=='prestado' }}>Con unidades prestadas</option></select></div>
+    <div><label for="orden">Ordenar por</label>
+      <select id="orden" name="orden">
+        {% for k, t in [('categoria','Categoría'),('marca','Marca'),('modelo','Modelo'),('stock','Mayor stock'),('reciente','Más recientes')] %}
+        <option value="{{ k }}" {{ 'selected' if request.args.get('orden','categoria')==k }}>{{ t }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="fila" style="margin-top:.8rem">
+    <label style="display:flex;gap:.4rem;align-items:center;margin:0;font-weight:400">
+      <input type="checkbox" name="remate" value="1" {{ 'checked' if request.args.get('remate') }}> Solo en remate</label>
+    <button class="boton" type="submit">Filtrar</button>
+    <a class="boton sec" href="{{ url_for('productos') }}">Limpiar</a>
+  </div>
+</form>
+
+{% if filas %}
+<div class="tabla-wrap">
+<table>
+  <thead><tr><th></th><th>Producto</th><th>N° de parte</th><th>Ubicación</th><th class="num">Stock</th><th>Estado</th></tr></thead>
+  <tbody>
+  {% for r in filas %}
+  <tr>
+    <td style="width:70px">{% if r['foto'] %}<img class="mini-foto" loading="lazy" src="{{ url_for('foto', archivo=r['foto']) }}" alt="">{% else %}<div class="sin-foto">sin foto</div>{% endif %}</td>
+    <td><a class="nombre" href="{{ url_for('producto', pid=r['id']) }}">{{ r['marca'] }} {{ r['modelo'] }}</a><br>
+      <span class="tenue peq">{{ r['categoria'] }}{% if r['subtipo'] %} · {{ r['subtipo'] }}{% endif %}</span></td>
+    <td class="peq">{{ r['numero_parte'] or '' }}</td>
+    <td class="peq">{{ (r['ubicaciones'] or '').replace(',', ' · ') }}</td>
+    <td class="num"><span class="chip {{ 'ok' if r['stock'] > 0 else 'cero' }}">{{ r['stock'] if r['stock'] > 0 else 'Sin stock' }}</span></td>
+    <td>
+      {% if r['prestado'] %}<span class="chip prestado">{{ r['prestado'] }} prestado{{ 's' if r['prestado'] > 1 }}</span>{% endif %}
+      {% if r['en_remate'] %}<span class="chip remate">Remate</span>{% endif %}
+      {% if r['revisar'] %}<span class="chip revisar">Revisar</span>{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if paginas > 1 %}
+<div class="paginas">
+  {% if pagina > 1 %}<a class="boton sec mini" href="{{ url_for('productos', pagina=pagina-1, **sin_pagina) }}">Anterior</a>{% endif %}
+  <span class="tenue">Página {{ pagina }} de {{ paginas }}</span>
+  {% if pagina < paginas %}<a class="boton sec mini" href="{{ url_for('productos', pagina=pagina+1, **sin_pagina) }}">Siguiente</a>{% endif %}
+</div>
+{% endif %}
+{% else %}
+<div class="panel vacio">No hay productos con esos filtros. Prueba con menos palabras o pulsa «Limpiar».</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titulo %}Por revisar{% endblock %}
+{% block contenido %}
+<h1>Por revisar</h1>
+<p class="tenue" style="max-width:70ch">Estos productos tenían observaciones que no se pudieron interpretar con certeza al migrar el Excel
+(cantidades que no suman, equipos prestados, condiciones mezcladas). Revisa cada uno, corrige las existencias si hace falta y márcalo como revisado.</p>
+{% if filas %}
+<div class="tabla-wrap" style="margin-top:1rem"><table>
+  <thead><tr><th>Producto</th><th class="num">Stock</th><th>Observaciones del Excel</th><th></th></tr></thead>
+  <tbody>{% for r in filas %}<tr>
+    <td><a class="nombre" href="{{ url_for('producto', pid=r['id']) }}">{{ r['marca'] }} {{ r['modelo'] }}</a><br><span class="tenue peq">{{ r['ubicaciones'] }}</span></td>
+    <td class="num">{{ r['stock'] }}</td><td class="peq obs">{{ r['descripcion'] or '' }}</td>
+    <td>{% if puede('editor') %}<form method="post" action="{{ url_for('revisado', pid=r['id']) }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="volver" value="{{ url_for('revision') }}">
+      <button class="boton sec mini" type="submit">Marcar como revisado</button></form>{% endif %}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<div class="panel vacio" style="margin-top:1rem">No queda nada por revisar.</div>{% endif %}
+{% endblock %}

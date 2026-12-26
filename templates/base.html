@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Inventario{% endblock %} · Inventario de almacén</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+{% if g.user %}
+<header class="barra">
+  <span class="marca">Inventario de almacén</span>
+  <nav>
+    {% set ep = request.endpoint %}
+    <a href="{{ url_for('productos') }}" class="{{ 'activo' if ep in ('productos','producto','producto_nuevo','producto_editar') }}">Productos</a>
+    <a href="{{ url_for('prestamos') }}" class="{{ 'activo' if ep=='prestamos' }}">Préstamos</a>
+    <a href="{{ url_for('movimientos') }}" class="{{ 'activo' if ep=='movimientos' }}">Movimientos</a>
+    <a href="{{ url_for('revision') }}" class="{{ 'activo' if ep=='revision' }}">Por revisar</a>
+    {% if puede('admin') %}<a href="{{ url_for('usuarios') }}" class="{{ 'activo' if ep=='usuarios' }}">Usuarios</a>{% endif %}
+  </nav>
+  <div class="yo">
+    <a href="{{ url_for('cuenta') }}">{{ g.user['nombre'] }} ({{ g.user['rol'] }})</a>
+    <form method="post" action="{{ url_for('logout') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button type="submit">Salir</button>
+    </form>
+  </div>
+</header>
+{% endif %}
+<main>
+  {% for categoria, texto in get_flashed_messages(with_categories=true) %}
+    <div class="msg {{ categoria }}" role="status">{{ texto }}</div>
+  {% endfor %}
+  {% block contenido %}{% endblock %}
+</main>
+</body>
+</html>

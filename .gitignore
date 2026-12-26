@@ -1,0 +1,12 @@
+﻿# Secretos y entornos
+.env
+*.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Datos pesados, respaldos y BD local
+inventario_pg/datos/fotos/
+inventario_pg/importar/*.db
+inventario_pg/respaldos/

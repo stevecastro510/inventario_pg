@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block contenido %}
+<form class="login" method="post">
+  <h1>Inventario de almacén</h1>
+  <div class="panel">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <div><label for="usuario">Usuario</label><input id="usuario" name="usuario" type="text" autocomplete="username" autofocus required></div>
+    <div><label for="clave">Contraseña</label><input id="clave" name="clave" type="password" autocomplete="current-password" required></div>
+    <button class="boton" type="submit">Entrar</button>
+  </div>
+</form>
+{% endblock %}

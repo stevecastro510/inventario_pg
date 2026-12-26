@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar producto' if p else 'Nuevo producto' }}{% endblock %}
+{% block contenido %}
+<p class="peq"><a href="{{ url_for('producto', pid=p['id']) if p else url_for('productos') }}">← Volver</a></p>
+<h1>{{ 'Editar producto' if p else 'Nuevo producto' }}</h1>
+{% set v = request.form if request.method == 'POST' else {} %}
+<form class="panel" method="post" enctype="multipart/form-data" style="margin-top:1rem">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <div class="rejilla">
+    <div><label for="categoria">Categoría</label>
+      <input id="categoria" name="categoria" type="text" list="l-cat" required value="{{ v.get('categoria', p['categoria'] if p else '') }}"></div>
+    <div><label for="subtipo">Subtipo (opcional)</label>
+      <input id="subtipo" name="subtipo" type="text" value="{{ v.get('subtipo', (p['subtipo'] or '') if p else '') }}"></div>
+    <div><label for="marca">Marca</label>
+      <input id="marca" name="marca" type="text" list="l-marca" required value="{{ v.get('marca', p['marca'] if p else '') }}"></div>
+    <div><label for="modelo">Modelo</label>
+      <input id="modelo" name="modelo" type="text" required value="{{ v.get('modelo', p['modelo'] if p else '') }}"></div>
+    <div><label for="numero_parte">N° de parte (opcional)</label>
+      <input id="numero_parte" name="numero_parte" type="text" value="{{ v.get('numero_parte', (p['numero_parte'] or '') if p else '') }}"></div>
+    <div><label for="costo_aprox">Costo aproximado (opcional)</label>
+      <input id="costo_aprox" name="costo_aprox" type="text" inputmode="decimal" value="{{ v.get('costo_aprox', (p['costo_aprox'] if p and p['costo_aprox'] is not none else '')) }}"></div>
+  </div>
+  <div style="margin-top:.8rem"><label for="descripcion">Observaciones</label>
+    <textarea id="descripcion" name="descripcion">{{ v.get('descripcion', (p['descripcion'] or '') if p else '') }}</textarea></div>
+  <div class="rejilla" style="margin-top:.8rem">
+    <div><label for="foto">Foto {{ '(deja vacío para conservar la actual)' if p else '(opcional)' }}</label>
+      <input id="foto" name="foto" type="file" accept="image/*"></div>
+    <label style="display:flex;gap:.4rem;align-items:center;font-weight:400;align-self:end">
+      <input type="checkbox" name="en_remate" value="1" {{ 'checked' if (v.get('en_remate') if v else (p and p['en_remate'])) }}> En remate (consultar precio)</label>
+  </div>
+  {% if not p %}
+  <h2 style="margin-top:1.2rem">Existencia inicial</h2>
+  <div class="rejilla">
+    <div><label for="ubicacion">Ubicación</label>
+      <input id="ubicacion" name="ubicacion" type="text" list="l-ubic" required value="{{ v.get('ubicacion','') }}"></div>
+    <div><label for="condicion">Condición</label>
+      <select id="condicion" name="condicion">{% for c in CONDICIONES %}<option {{ 'selected' if v.get('condicion')==c }}>{{ c }}</option>{% endfor %}</select></div>
+    <div><label for="cantidad">Cantidad</label>
+      <input id="cantidad" name="cantidad" type="number" min="0" step="1" value="{{ v.get('cantidad', 0) }}"></div>
+  </div>
+  {% endif %}
+  <div class="fila" style="margin-top:1.1rem">
+    <button class="boton" type="submit">{{ 'Guardar cambios' if p else 'Crear producto' }}</button>
+    <a class="boton sec" href="{{ url_for('producto', pid=p['id']) if p else url_for('productos') }}">Cancelar</a>
+  </div>
+  <datalist id="l-cat">{% for c in categorias %}<option value="{{ c['nombre'] }}">{% endfor %}</datalist>
+  <datalist id="l-marca">{% for m in marcas %}<option value="{{ m['nombre'] }}">{% endfor %}</datalist>
+  <datalist id="l-ubic">{% for u in ubicaciones %}<option value="{{ u }}">{% endfor %}</datalist>
+</form>
+{% endblock %}

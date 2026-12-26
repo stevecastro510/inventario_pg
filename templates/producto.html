@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block titulo %}{{ p['marca'] }} {{ p['modelo'] }}{% endblock %}
+{% block contenido %}
+<p class="peq"><a href="{{ url_for('productos') }}">← Productos</a></p>
+<div class="fila" style="justify-content:space-between;align-items:flex-start">
+  <div>
+    <h1>{{ p['marca'] }} {{ p['modelo'] }}</h1>
+    <span class="tenue">{{ p['categoria'] }}{% if p['subtipo'] %} · {{ p['subtipo'] }}{% endif %}</span>
+    <div style="margin-top:.4rem">
+      <span class="chip {{ 'ok' if p['stock'] > 0 else 'cero' }}">{{ p['stock'] ~ ' en stock' if p['stock'] > 0 else 'Sin stock' }}</span>
+      {% if p['prestado'] %}<span class="chip prestado">{{ p['prestado'] }} prestado{{ 's' if p['prestado'] > 1 }}</span>{% endif %}
+      {% if p['en_remate'] %}<span class="chip remate">En remate</span>{% endif %}
+      {% if p['revisar'] %}<span class="chip revisar">Revisar</span>{% endif %}
+    </div>
+  </div>
+  {% if puede('editor') %}
+  <div class="fila">
+    {% if p['revisar'] %}
+    <form method="post" action="{{ url_for('revisado', pid=p['id']) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="boton sec" type="submit">Marcar como revisado</button></form>{% endif %}
+    <a class="boton sec" href="{{ url_for('producto_editar', pid=p['id']) }}">Editar</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="ficha" style="margin-top:1rem">
+  <div>
+    {% if p['foto'] %}<img class="grande" src="{{ url_for('foto', archivo=p['foto']) }}" alt="Foto de {{ p['marca'] }} {{ p['modelo'] }}">
+    {% else %}<div class="panel vacio">Este producto no tiene foto.{% if puede('editor') %}<br><a href="{{ url_for('producto_editar', pid=p['id']) }}">Agregar foto</a>{% endif %}</div>{% endif %}
+  </div>
+  <div>
+    <div class="panel">
+      <dl class="datos">
+        <dt>N° de parte</dt><dd>{{ p['numero_parte'] or '—' }}</dd>
+        {% if p['costo_aprox'] is not none %}<dt>Costo aprox.</dt><dd>{{ '%.2f'|format(p['costo_aprox']) }}</dd>{% endif %}
+        <dt>Observaciones</dt><dd class="obs">{{ p['descripcion'] or '—' }}</dd>
+      </dl>
+    </div>
+
+    <div class="panel">
+      <h2>Existencias</h2>
+      <div class="tabla-wrap" style="border:0">
+      <table>
+        <thead><tr><th>Ubicación</th><th>Condición</th><th class="num">Stock</th>{% if puede('editor') %}<th></th>{% endif %}</tr></thead>
+        <tbody>
+        {% for e in existencias %}
+        <tr>
+          <td>{{ e['ubicacion'] }}</td><td>{{ e['condicion'] }}</td><td class="num"><b>{{ e['stock'] }}</b></td>
+          {% if puede('editor') %}
+          <td>
+            <details class="mover"><summary>Registrar movimiento</summary>
+              <form method="post" action="{{ url_for('mover', eid=e['id']) }}" class="rejilla" style="margin-top:.6rem;min-width:260px">
+                <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                <div><label>Acción</label>
+                  <select name="accion">
+                    <option value="entrada">Entrada (suma al stock)</option>
+                    <option value="salida">Salida (resta; pide motivo)</option>
+                    <option value="prestamo">Préstamo (resta hasta la devolución)</option>
+                    <option value="ajuste">Ajuste: indico el conteo real</option>
+                  </select></div>
+                <div><label>Cantidad (o conteo real)</label><input type="number" name="cantidad" min="0" step="1" required></div>
+                <div><label>Prestado a (solo préstamos)</label><input type="text" name="destinatario"></div>
+                <div><label>Nota o motivo</label><input type="text" name="nota"></div>
+                <div><button class="boton mini" type="submit">Registrar</button></div>
+              </form>
+            </details>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% if puede('editor') %}
+      <details class="mover"><summary>Agregar otra condición o ubicación</summary>
+        <form method="post" action="{{ url_for('nueva_existencia', pid=p['id']) }}" class="fila" style="margin-top:.6rem">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <div><label>Ubicación</label><input type="text" name="ubicacion" list="lista-ubic" required></div>
+          <div><label>Condición</label><select name="condicion">{% for c in CONDICIONES %}<option>{{ c }}</option>{% endfor %}</select></div>
+          <button class="boton mini" type="submit">Agregar</button>
+        </form>
+        <datalist id="lista-ubic">{% for u in ubicaciones %}<option value="{{ u }}">{% endfor %}</datalist>
+      </details>
+      {% endif %}
+    </div>
+
+    {% if prestamos %}
+    <div class="panel">
+      <h2>Préstamos abiertos</h2>
+      {% for pr in prestamos %}
+      <div class="fila" style="justify-content:space-between;padding:.35rem 0;border-bottom:1px solid #E8EBED">
+        <span><b>{{ pr['cantidad'] }}</b> a {{ pr['destinatario'] }} <span class="tenue peq">({{ pr['condicion'] }}) desde {{ pr['fecha_salida']|fecha }}</span></span>
+        {% if puede('editor') %}<form method="post" action="{{ url_for('devolver', prid=pr['id']) }}">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="volver" value="{{ url_for('producto', pid=p['id']) }}">
+          <button class="boton sec mini" type="submit">Registrar devolución</button></form>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="panel">
+      <h2>Historial</h2>
+      {% if historial %}
+      <div class="tabla-wrap" style="border:0"><table>
+        <thead><tr><th>Fecha</th><th>Movimiento</th><th class="num">Cantidad</th><th>Condición</th><th>Usuario</th><th>Nota</th></tr></thead>
+        <tbody>{% for h in historial %}<tr>
+          <td class="peq">{{ h['fecha']|fecha }}</td>
+          <td>{{ h['tipo'].replace('_',' ')|capitalize }}</td>
+          <td class="num">{{ '%+d'|format(h['cantidad']) }}</td>
+          <td class="peq">{{ h['condicion'] }}</td>
+          <td class="peq">{{ h['quien'] or '—' }}</td>
+          <td class="peq">{{ h['nota'] or '' }}{% if h['referencia_tipo'] %} <span class="tenue">· {{ h['referencia_tipo'] }} {{ h['referencia_id'] or '' }}</span>{% endif %}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}<p class="tenue">Todavía no hay movimientos.</p>{% endif %}
+    </div>
+
+    {% if puede('admin') %}
+    <form method="post" action="{{ url_for('producto_eliminar', pid=p['id']) }}" onsubmit="return confirm('¿Eliminar este producto y todo su historial? No se puede deshacer.')">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="boton peligro mini" type="submit">Eliminar producto</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

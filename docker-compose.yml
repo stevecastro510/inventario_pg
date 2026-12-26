@@ -1,0 +1,105 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: inventario
+      POSTGRES_USER: inventario_admin
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?Falta DB_ADMIN_PASSWORD en el archivo .env}
+      APP_DB_PASSWORD: ${DB_APP_PASSWORD:?Falta DB_APP_PASSWORD en el archivo .env}
+      TZ: America/Lima
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+      - ./respaldos:/respaldos
+    ports:
+      - "${DB_BIND:-127.0.0.1}:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inventario_admin -d inventario"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGDATABASE: inventario
+      PGUSER: inventario_app
+      PGPASSWORD: ${DB_APP_PASSWORD}
+      INVENTARIO_SECRET: ${SECRET_KEY:?Falta SECRET_KEY en el archivo .env}
+      INVENTARIO_TZ: America/Lima
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./datos:/app/datos
+      - ./importar:/importar:ro
+
+  # Verificación: docker compose --profile prueba run --rm verificar
+  # Crea una base temporal, repite las pruebas y la borra. No toca tus datos.
+  verificar:
+    profiles: ["prueba"]
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      DB_ADMIN_PASSWORD: ${DB_ADMIN_PASSWORD}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+    command: ["python", "probar.py"]
+
+  # ---------------------------------------------------------------- servicio técnico (API + app móvil)
+  servicio:
+    build: ./servicio_tecnico
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGDATABASE: inventario
+      PGUSER: servicio_app
+      PGPASSWORD: ${DB_SERVICIO_PASSWORD:-}
+      INVENTARIO_TZ: America/Lima
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./servicio_tecnico/empresa.json:/app/empresa.json:ro
+
+  # Instalación (una vez, y cada vez que se actualice el esquema):
+  #   docker compose --profile instalar run --rm servicio_instalar
+  servicio_instalar:
+    profiles: ["instalar"]
+    build: ./servicio_tecnico
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      DB_ADMIN_PASSWORD: ${DB_ADMIN_PASSWORD}
+      DB_SERVICIO_PASSWORD: ${DB_SERVICIO_PASSWORD:-}
+    command: ["python", "instalar_servicio.py"]
+
+  # Verificación contra PostgreSQL real (base temporal, no toca tus datos):
+  #   docker compose --profile prueba run --rm servicio_verificar
+  servicio_verificar:
+    profiles: ["prueba"]
+    build: ./servicio_tecnico
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      DB_ADMIN_PASSWORD: ${DB_ADMIN_PASSWORD}
+      DB_SERVICIO_PASSWORD: ${DB_SERVICIO_PASSWORD:-}
+    volumes:
+      - ./db/init:/db_inventario:ro
+    command: ["python", "probar.py"]
+
+volumes:
+  pgdata:

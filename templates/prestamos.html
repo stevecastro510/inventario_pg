@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulo %}Préstamos{% endblock %}
+{% block contenido %}
+<h1>Préstamos</h1>
+<div class="fila" style="margin:.6rem 0 1rem">
+  <a class="boton {{ '' if ver=='abiertos' else 'sec' }} mini" href="{{ url_for('prestamos') }}">Pendientes de devolver</a>
+  <a class="boton {{ '' if ver=='devueltos' else 'sec' }} mini" href="{{ url_for('prestamos', ver='devueltos') }}">Ya devueltos</a>
+</div>
+{% if filas %}
+<div class="tabla-wrap"><table>
+  <thead><tr><th>Producto</th><th class="num">Cant.</th><th>Prestado a</th><th>Salida</th>{% if ver=='devueltos' %}<th>Devolución</th>{% endif %}<th>Registró</th><th>Nota</th><th></th></tr></thead>
+  <tbody>{% for r in filas %}<tr>
+    <td><a class="nombre" href="{{ url_for('producto', pid=r['pid']) }}">{{ r['marca'] }} {{ r['modelo'] }}</a><br><span class="tenue peq">{{ r['condicion'] }}</span></td>
+    <td class="num">{{ r['cantidad'] }}</td><td>{{ r['destinatario'] }}</td>
+    <td class="peq">{{ r['fecha_salida']|fecha }}</td>
+    {% if ver=='devueltos' %}<td class="peq">{{ r['fecha_devolucion']|fecha }}</td>{% endif %}
+    <td class="peq">{{ r['quien'] or '—' }}</td><td class="peq">{{ r['nota'] or '' }}</td>
+    <td>{% if ver=='abiertos' and puede('editor') %}<form method="post" action="{{ url_for('devolver', prid=r['id']) }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="boton sec mini" type="submit">Registrar devolución</button></form>{% endif %}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}
+<div class="panel vacio">{{ 'No hay préstamos pendientes. Para prestar un equipo, abre su ficha y usa «Registrar movimiento».' if ver=='abiertos' else 'Aún no hay devoluciones registradas.' }}</div>
+{% endif %}
+{% endblock %}

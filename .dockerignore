@@ -1,0 +1,7 @@
+datos
+importar
+respaldos
+.env
+.git
+__pycache__
+*.pyc
